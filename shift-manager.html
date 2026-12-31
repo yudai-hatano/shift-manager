@@ -2102,7 +2102,7 @@ const GEMINI_PROXY_URL  = 'https://shim-gemini-proxy.shim-app.workers.dev';
 // メインは応答が速く安定している lite。lite が失敗したときだけ flash を試す
 // (flash は混雑時に 100 秒を超えて Cloudflare の 524 タイムアウトになることがあるため)
 const GEMINI_MODEL      = 'gemini-3.5-flash-lite';
-const GEMINI_FALLBACK_MODEL = 'gemini-3.5-flash';
+const GEMINI_FALLBACK_MODELS = ['gemini-3.6-flash', 'gemini-3.5-flash']; // lite が失敗したときに順に試す
 const NOTICE_ADMIN_IDS  = new Set(['99999999', '72581646']); // お知らせ編集権限を常時付与するユーザーID
 const INIT_USERS_DATA = { // 初回起動時に Firebase に書き込む初期ユーザー
   '72581646': { password: '1', name: '幡野 雄大', isAdmin: true },
@@ -7987,7 +7987,7 @@ async function _callGeminiWithRetry(parts) {
   const attempts = [
     { model: GEMINI_MODEL,          wait: 0,    timeout: 60000 },
     { model: GEMINI_MODEL,          wait: 1500, timeout: 60000 },
-    { model: GEMINI_FALLBACK_MODEL, wait: 0,    timeout: 90000 },
+    ...GEMINI_FALLBACK_MODELS.map(model => ({ model, wait: 0, timeout: 75000 })),
   ];
   let lastErr = null;
   for (const { model, wait, timeout } of attempts) {
@@ -8024,6 +8024,8 @@ async function _callGeminiWithRetry(parts) {
     if (resp.status === 401 || resp.status === 403) throw new Error('auth');
     if (resp.status === 413) throw new Error('too_large');
     if (resp.status === 429) { lastErr = new Error('rate_limit'); continue; }
+    // 400: Worker 側で未許可のモデル(Worker の再デプロイ前など)→ 次のモデルへ
+    if (resp.status === 400) { lastErr = lastErr || new Error('HTTP 400'); continue; }
     if (RETRYABLE.has(resp.status)) { lastErr = new Error('overloaded'); continue; }
     throw new Error(`HTTP ${resp.status}`);
   }

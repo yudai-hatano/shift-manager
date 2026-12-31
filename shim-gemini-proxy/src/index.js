@@ -1,5 +1,5 @@
 const ALLOWED_ORIGIN = 'https://yudai-hatano.github.io';
-const ALLOWED_MODELS = ['gemini-3.5-flash', 'gemini-3.5-flash-lite'];
+const ALLOWED_MODELS = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.6-flash'];
 const DEFAULT_MODEL = 'gemini-3.5-flash';
 const MAX_BODY_BYTES = 20 * 1024 * 1024; // 20MB (画像・PDF数枚分を想定)
 
